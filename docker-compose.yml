@@ -1,0 +1,17 @@
+services:
+
+  # ── HTTP / streaming mode ─────────────────────────────────────────────────
+  # Persistent server — any MCP client (Claude Desktop remote, Cursor, VS Code,
+  # custom agents) connects over HTTP with a bearer token.
+  pmm-mcp-http:
+    build: .
+    image: percona-monitoring-mcp:latest
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+    environment:
+      PMM_TRANSPORT: "http"
+      PMM_HOST: "0.0.0.0"
+      PMM_PORT: "9000"
+    env_file:
+      - .env          # provides PMM_URL, PMM_API_TOKEN, PMM_MCP_AUTH_TOKEN
