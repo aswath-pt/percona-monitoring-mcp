@@ -140,7 +140,7 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 			StatusCode: resp.StatusCode,
 			Body:       truncateBody(data),
 		}
-		if resp.StatusCode >= 500 && resp.StatusCode != http.StatusNotImplemented && i < attempts-1 {
+		if retryableStatus(resp.StatusCode) && i < attempts-1 {
 			lastErr = apiErr
 			sleepWithContext(ctx, backoff(i))
 			continue
@@ -148,6 +148,14 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 		return nil, apiErr
 	}
 	return nil, lastErr
+}
+
+// retryableStatus reports whether a 5xx response is worth retrying.
+// 501 means the route does not exist. 504 means PMM already waited out its
+// own deadline for the operation (e.g. AWS RDS discovery gives up after 20s);
+// retrying only multiplies that wait and hides PMM's error from the caller.
+func retryableStatus(code int) bool {
+	return code >= 500 && code != http.StatusNotImplemented && code != http.StatusGatewayTimeout
 }
 
 // Get performs a GET request, dropping empty query params.
