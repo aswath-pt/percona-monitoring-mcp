@@ -62,6 +62,10 @@ jobs:
           go-version: "1.25"
           cache: true
       - name: Install govulncheck
+        # govulncheck@latest needs a newer Go to build; let Go fetch that
+        # toolchain for the install only. The scan below still runs on 1.25.
+        env:
+          GOTOOLCHAIN: auto
         run: go install golang.org/x/vuln/cmd/govulncheck@latest
       - name: Run govulncheck
         run: govulncheck ./...
