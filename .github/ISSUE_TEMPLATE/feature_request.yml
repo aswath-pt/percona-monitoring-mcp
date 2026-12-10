@@ -1,0 +1,40 @@
+name: Feature request / new tool
+description: Propose a new read-only PMM tool or a client / config improvement.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before filing, check the tool list in the README — the endpoint may
+        already be covered. New tools MUST be read-only; see CONTRIBUTING.md.
+
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: What are you trying to answer or automate against PMM?
+    validations:
+      required: true
+
+  - type: input
+    id: endpoint
+    attributes:
+      label: PMM endpoint (if known)
+      description: e.g. `GET /v1/qan/query/{queryid}/plan`
+      placeholder: "GET /v1/…"
+
+  - type: textarea
+    id: proposed-tool
+    attributes:
+      label: Proposed tool name and arguments
+      description: |
+        A name like `get_query_plan` and a short list of arguments the model
+        would need to call it. If you already know the response shape, paste it.
+
+  - type: checkboxes
+    id: read-only
+    attributes:
+      label: Read-only confirmation
+      options:
+        - label: This endpoint is `GET` or a read-style `POST`. It does not create, modify, or delete anything.
+          required: true
