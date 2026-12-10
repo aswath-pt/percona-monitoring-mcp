@@ -8,10 +8,15 @@ services:
     image: percona-monitoring-mcp:latest
     restart: unless-stopped
     ports:
-      - "9000:9000"
+      - "9001:9000"
     environment:
-      PMM_TRANSPORT: "http"
-      PMM_HOST: "0.0.0.0"       # exposes on all interfaces — put a TLS reverse proxy in front
-      PMM_PORT: "9000"
+      PMM_TRANSPORT: http
+      PMM_HOST: "0.0.0.0"
+      PMM_URL: ${PMM_URL}
+      PMM_API_TOKEN: ${PMM_API_TOKEN}
+      PMM_MCP_AUTH_TOKEN: ${PMM_MCP_AUTH_TOKEN}
+      PMM_VERIFY_TLS: ${PMM_VERIFY_TLS:-true}
+      PMM_TIMEOUT_SECONDS: "30"
+      PMM_DEFAULT_TIME_RANGE: "1h"
     env_file:
       - .env          # provides PMM_URL, PMM_API_TOKEN, PMM_MCP_AUTH_TOKEN
