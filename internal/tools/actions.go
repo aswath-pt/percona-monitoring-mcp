@@ -21,6 +21,6 @@ func registerActions(s *mcp.Server, c *pmm.Client) {
 		Name:        "get_action",
 		Description: "Get the result of a previously started PMM action (e.g. a Percona Toolkit summary run). Read-only — this tool cannot start or cancel actions.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getActionIn) (*mcp.CallToolResult, any, error) {
-		return result(c.Get(ctx, "/v1/actions/"+in.ActionID, url.Values{}))
+		return result(c.Get(ctx, "/v1/actions/"+seg(in.ActionID), url.Values{}))
 	})
 }

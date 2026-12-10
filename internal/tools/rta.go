@@ -40,7 +40,7 @@ func registerRTA(s *mcp.Server, c *pmm.Client) {
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in listRTAServicesIn) (*mcp.CallToolResult, any, error) {
 		q := url.Values{}
 		if in.ServiceType != "" {
-			q.Set("service_type", in.ServiceType)
+			q.Set("service_type", enumName("SERVICE_TYPE_", "_SERVICE", in.ServiceType))
 		}
 		return result(c.Get(ctx, "/v1/realtimeanalytics/services", q))
 	})

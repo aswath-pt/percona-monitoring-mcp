@@ -12,7 +12,7 @@ import (
 func registerInventory(s *mcp.Server, c *pmm.Client) {
 	// list_services
 	type listServicesIn struct {
-		ServiceType   string `json:"service_type,omitempty" jsonschema:"Filter by database type: MYSQL, MONGODB, POSTGRESQL, PROXYSQL, HAPROXY, EXTERNAL, VALKEY."`
+		ServiceType   string `json:"service_type,omitempty" jsonschema:"Filter by database type: MYSQL, MONGODB, POSTGRESQL, PROXYSQL, HAPROXY, EXTERNAL, VALKEY (or the full PMM enum, e.g. SERVICE_TYPE_MYSQL_SERVICE)."`
 		NodeID        string `json:"node_id,omitempty" jsonschema:"Return only services running on this node."`
 		ExternalGroup string `json:"external_group,omitempty" jsonschema:"Filter by external group name."`
 	}
@@ -22,7 +22,7 @@ func registerInventory(s *mcp.Server, c *pmm.Client) {
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in listServicesIn) (*mcp.CallToolResult, any, error) {
 		q := url.Values{}
 		if in.ServiceType != "" {
-			q.Set("service_type", in.ServiceType)
+			q.Set("service_type", enumName("SERVICE_TYPE_", "_SERVICE", in.ServiceType))
 		}
 		if in.NodeID != "" {
 			q.Set("node_id", in.NodeID)
@@ -41,7 +41,7 @@ func registerInventory(s *mcp.Server, c *pmm.Client) {
 		Name:        "get_service",
 		Description: "Get details of a specific monitored service by its ID.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getServiceIn) (*mcp.CallToolResult, any, error) {
-		return findByID(c.Get(ctx, "/v1/inventory/services", nil))(in.ServiceID, "service_id")
+		return result(c.Get(ctx, "/v1/inventory/services/"+seg(in.ServiceID), nil))
 	})
 
 	// list_active_service_types
@@ -49,12 +49,12 @@ func registerInventory(s *mcp.Server, c *pmm.Client) {
 		Name:        "list_active_service_types",
 		Description: "List all distinct service types that are currently active in PMM.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ noInput) (*mcp.CallToolResult, any, error) {
-		return result(c.Post(ctx, "/v1/inventory/services/listTypes", map[string]any{}))
+		return result(c.Post(ctx, "/v1/inventory/services:getTypes", map[string]any{}))
 	})
 
 	// list_nodes
 	type listNodesIn struct {
-		NodeType string `json:"node_type,omitempty" jsonschema:"Filter by node type: GENERIC, CONTAINER, REMOTE, REMOTE_RDS, REMOTE_AZURE_DATABASE."`
+		NodeType string `json:"node_type,omitempty" jsonschema:"Filter by node type: GENERIC, CONTAINER, REMOTE, REMOTE_RDS, REMOTE_AZURE_DATABASE (or the full PMM enum, e.g. NODE_TYPE_GENERIC_NODE)."`
 	}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_nodes",
@@ -62,7 +62,7 @@ func registerInventory(s *mcp.Server, c *pmm.Client) {
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in listNodesIn) (*mcp.CallToolResult, any, error) {
 		q := url.Values{}
 		if in.NodeType != "" {
-			q.Set("node_type", in.NodeType)
+			q.Set("node_type", enumName("NODE_TYPE_", "_NODE", in.NodeType))
 		}
 		return result(c.Get(ctx, "/v1/inventory/nodes", q))
 	})
@@ -75,14 +75,14 @@ func registerInventory(s *mcp.Server, c *pmm.Client) {
 		Name:        "get_node",
 		Description: "Get details of a specific node by its ID.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getNodeIn) (*mcp.CallToolResult, any, error) {
-		return findByID(c.Get(ctx, "/v1/inventory/nodes", nil))(in.NodeID, "node_id")
+		return result(c.Get(ctx, "/v1/inventory/nodes/"+seg(in.NodeID), nil))
 	})
 
 	// list_agents
 	type listAgentsIn struct {
 		ServiceID string `json:"service_id,omitempty" jsonschema:"Return only agents monitoring this service."`
 		NodeID    string `json:"node_id,omitempty" jsonschema:"Return only agents running on this node."`
-		AgentType string `json:"agent_type,omitempty" jsonschema:"Filter by agent type (e.g. MYSQLD_EXPORTER, QAN_MYSQL_PERFSCHEMA_AGENT)."`
+		AgentType string `json:"agent_type,omitempty" jsonschema:"Filter by agent type, e.g. MYSQLD_EXPORTER, NODE_EXPORTER, QAN_MYSQL_PERFSCHEMA_AGENT (or the full PMM enum, e.g. AGENT_TYPE_MYSQLD_EXPORTER)."`
 	}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_agents",
@@ -96,7 +96,7 @@ func registerInventory(s *mcp.Server, c *pmm.Client) {
 			q.Set("node_id", in.NodeID)
 		}
 		if in.AgentType != "" {
-			q.Set("agent_type", in.AgentType)
+			q.Set("agent_type", enumName("AGENT_TYPE_", "", in.AgentType))
 		}
 		return result(c.Get(ctx, "/v1/inventory/agents", q))
 	})
@@ -109,7 +109,7 @@ func registerInventory(s *mcp.Server, c *pmm.Client) {
 		Name:        "get_agent",
 		Description: "Get details of a specific agent by its ID.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getAgentIn) (*mcp.CallToolResult, any, error) {
-		return result(c.Post(ctx, "/v1/inventory/agents/get", map[string]any{"agent_id": in.AgentID}))
+		return result(c.Get(ctx, "/v1/inventory/agents/"+seg(in.AgentID), nil))
 	})
 
 	// get_agent_logs
@@ -125,7 +125,7 @@ func registerInventory(s *mcp.Server, c *pmm.Client) {
 		if limit == 0 {
 			limit = 1000
 		}
-		return result(c.Post(ctx, "/v1/inventory/agents/getLogs", map[string]any{"agent_id": in.AgentID, "limit": limit}))
+		return result(c.Get(ctx, "/v1/inventory/agents/"+seg(in.AgentID)+"/logs", url.Values{"limit": {intToStr(limit)}}))
 	})
 
 	// list_agent_versions

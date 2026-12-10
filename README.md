@@ -185,7 +185,7 @@ All 65 tools are **read-only** (except `add_annotation`, which writes a dashboar
 | `get_query_metrics` | Detailed metrics (p99, avg, rate, sparkline) for a query or service |
 | `get_query_example` | Real example query texts (with actual parameter values) for a fingerprint |
 | `get_qan_labels` | All QAN dimension labels + values (discover services/clusters with data) |
-| `get_query_plan` | Stored execution plan for a query fingerprint |
+| `get_query_plan` | Stored execution plan for a query fingerprint. Empty (`{}`) unless the agent collects plans (PostgreSQL: `pg_stat_monitor.pgsm_enable_query_plan = on`) |
 | `get_query_schema` | Table / schema definitions referenced by a query |
 | `get_explain_fingerprint` | Placeholder-safe EXPLAIN form of a query |
 | `get_query_histogram` | Query-time histogram (latency distribution) |
@@ -213,17 +213,17 @@ All 65 tools are **read-only** (except `add_annotation`, which writes a dashboar
 ### Alerting
 | Tool | Description |
 |---|---|
-| `list_alert_rules` | All alerting rules configured in PMM with their templates, conditions, and targets |
+| `list_alert_rules` | Alert rules (Grafana-managed alerting) with their current state, health, query and labels |
 | `list_active_alerts` | Alerts currently firing — severity, labels, start time. Primary tool for incident triage |
 | `list_alert_thresholds` | Per-target threshold overrides on alerting rules |
-| `list_notification_channels` | Where alerts are routed (Slack, PagerDuty, email, webhooks) |
+| `list_notification_channels` | Alert routing: notification policy tree with contact point names and matchers (needs Grafana alerting provisioning read, Admin by default) |
 
 ### MongoDB Topology (Operations Manager)
 | Tool | Description |
 |---|---|
 | `get_mongodb_topology` | Full MongoDB topology: every service grouped by env/cluster with replica-set state, reachability, and load |
 | `list_topology_runs` | History of topology collection runs — use to check if the topology view is stale |
-| `list_inventory_hosts` | Hosts tracked by the OM inventory with services and observation freshness |
+| `list_inventory_hosts` | Hosts tracked by the OM inventory with services and observation freshness (requires PMM Operations Manager to be enabled) |
 | `get_inventory_host` | Single host detail from the OM inventory |
 | `list_inventory_services` | MongoDB services tracked by the OM inventory with last-reported data |
 
@@ -245,7 +245,7 @@ All 65 tools are **read-only** (except `add_annotation`, which writes a dashboar
 | `get_server_version` | PMM version, distribution, timestamp |
 | `check_for_updates` | Whether a PMM update is available |
 | `get_update_status` | Progress and log output of an in-flight PMM update |
-| `get_server_logs` | Download PMM server logs as a zip (pmm-managed, Grafana, VictoriaMetrics, ClickHouse…) |
+| `get_server_logs` | List PMM server log files, or read the last N lines of one (pmm-managed, Grafana, VictoriaMetrics, ClickHouse…) |
 | `get_server_settings` | Server config: retention, telemetry, STT… |
 | `get_readonly_settings` | Non-sensitive subset of settings (works with Viewer tokens) |
 | `get_server_readiness` | Readiness/liveness probe |
@@ -261,7 +261,7 @@ All 65 tools are **read-only** (except `add_annotation`, which writes a dashboar
 | Tool | Description |
 |---|---|
 | `add_annotation` | Add a timeline annotation to PMM dashboards (marks deployments, restarts, config changes) |
-| `discover_rds` | Discover AWS RDS instances visible to PMM's AWS credentials — read-only, does not add them |
+| `discover_rds` | Discover AWS RDS instances visible to the PMM server's own AWS credentials (never sends keys) — read-only, does not add them |
 
 ### Real-Time Analytics
 | Tool | Description |

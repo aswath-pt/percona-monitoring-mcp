@@ -19,11 +19,9 @@ func registerBackups(s *mcp.Server, c *pmm.Client) {
 		Name:        "list_backup_artifacts",
 		Description: "List all backup artifacts (completed backups) stored in PMM.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in listArtifactsIn) (*mcp.CallToolResult, any, error) {
-		q := url.Values{}
-		if in.ServiceID != "" {
-			q.Set("service_id", in.ServiceID)
-		}
-		return result(c.Get(ctx, "/v1/backups/artifacts", q))
+		// PMM's ListArtifacts takes no filters, so filter here.
+		raw, err := c.Get(ctx, "/v1/backups/artifacts", nil)
+		return result(filterItems(raw, err, "artifacts", "service_id", in.ServiceID))
 	})
 
 	// list_scheduled_backups
@@ -42,11 +40,9 @@ func registerBackups(s *mcp.Server, c *pmm.Client) {
 		Name:        "list_restore_history",
 		Description: "List restore operations history.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in listRestoresIn) (*mcp.CallToolResult, any, error) {
-		q := url.Values{}
-		if in.ServiceID != "" {
-			q.Set("service_id", in.ServiceID)
-		}
-		return result(c.Get(ctx, "/v1/backups/restores", q))
+		// PMM's ListRestores takes no filters, so filter here.
+		raw, err := c.Get(ctx, "/v1/backups/restores", nil)
+		return result(filterItems(raw, err, "items", "service_id", in.ServiceID))
 	})
 
 	// list_pitr_timeranges
@@ -57,7 +53,7 @@ func registerBackups(s *mcp.Server, c *pmm.Client) {
 		Name:        "list_pitr_timeranges",
 		Description: "List available Point-in-Time Recovery (PITR) ranges for a backup artifact.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in listPitrIn) (*mcp.CallToolResult, any, error) {
-		return result(c.Get(ctx, "/v1/backups/artifacts/"+in.ArtifactID+"/pitr-timeranges", url.Values{}))
+		return result(c.Get(ctx, "/v1/backups/artifacts/"+seg(in.ArtifactID)+"/pitr-timeranges", url.Values{}))
 	})
 
 	// list_backup_locations
@@ -76,7 +72,7 @@ func registerBackups(s *mcp.Server, c *pmm.Client) {
 		Name:        "list_artifact_compatible_services",
 		Description: "List services that are compatible for restore from a given backup artifact.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in compatIn) (*mcp.CallToolResult, any, error) {
-		return result(c.Get(ctx, "/v1/backups/artifacts/"+in.ArtifactID+"/compatibleServices", url.Values{}))
+		return result(c.Get(ctx, "/v1/backups/"+seg(in.ArtifactID)+"/compatible-services", url.Values{}))
 	})
 
 	// get_backup_logs
@@ -96,7 +92,7 @@ func registerBackups(s *mcp.Server, c *pmm.Client) {
 		if in.Limit > 0 {
 			q.Set("limit", intToStr(in.Limit))
 		}
-		return result(c.Get(ctx, "/v1/backups/"+in.ArtifactID+"/logs", q))
+		return result(c.Get(ctx, "/v1/backups/"+seg(in.ArtifactID)+"/logs", q))
 	})
 
 	// get_restore_logs
@@ -116,7 +112,7 @@ func registerBackups(s *mcp.Server, c *pmm.Client) {
 		if in.Limit > 0 {
 			q.Set("limit", intToStr(in.Limit))
 		}
-		return result(c.Get(ctx, "/v1/backups/restores/"+in.RestoreID+"/logs", q))
+		return result(c.Get(ctx, "/v1/backups/restores/"+seg(in.RestoreID)+"/logs", q))
 	})
 }
 

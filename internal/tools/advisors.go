@@ -26,31 +26,32 @@ func registerAdvisors(s *mcp.Server, c *pmm.Client) {
 	type listAdvisorInsightsIn struct {
 		ServiceName string `json:"service_name,omitempty" jsonschema:"Filter insights to a specific service name."`
 		CheckName   string `json:"check_name,omitempty" jsonschema:"Filter insights to a specific advisor check name."`
-		Severity    string `json:"severity,omitempty" jsonschema:"Filter by severity: SEVERITY_NOTICE, SEVERITY_WARNING, SEVERITY_ERROR, SEVERITY_CRITICAL."`
+		Severity    string `json:"severity,omitempty" jsonschema:"Filter by severity: NOTICE, WARNING, ERROR, CRITICAL (or SEVERITY_WARNING etc.)."`
 		PageSize    int    `json:"page_size,omitempty" jsonschema:"Number of results per page (default 50)."`
 		PageIndex   int    `json:"page_index,omitempty" jsonschema:"Zero-based page index for pagination."`
 	}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_advisor_insights",
-		Description: "List advisor check insights (results), including outcomes, service names, and severities. PMM 3.11+: this replaces both list_failed_services and get_failed_checks from older PMM versions.",
+		Description: "List advisor check insights (results), including outcomes, service names, and severities. PMM 3.11 removed the endpoints behind list_advisors, list_failed_services and get_failed_checks; use this tool and list_advisor_checks instead.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in listAdvisorInsightsIn) (*mcp.CallToolResult, any, error) {
 		pageSize := in.PageSize
 		if pageSize == 0 {
 			pageSize = 50
 		}
-		body := map[string]any{
-			"page_params": map[string]any{"page_size": pageSize, "index": in.PageIndex},
+		q := url.Values{
+			"page_size":  {intToStr(pageSize)},
+			"page_index": {intToStr(in.PageIndex)},
 		}
 		if in.ServiceName != "" {
-			body["service_name"] = in.ServiceName
+			q.Set("service_name", in.ServiceName)
 		}
 		if in.CheckName != "" {
-			body["check_name"] = in.CheckName
+			q.Set("check_name", in.CheckName)
 		}
 		if in.Severity != "" {
-			body["severity"] = in.Severity
+			q.Set("severity", enumName("SEVERITY_", "", in.Severity))
 		}
-		return result(c.Post(ctx, "/v1/advisors/insights", body))
+		return result(c.Get(ctx, "/v1/advisors/insights", q))
 	})
 
 	// list_advisor_runs
@@ -80,6 +81,6 @@ func registerAdvisors(s *mcp.Server, c *pmm.Client) {
 		Name:        "get_advisor_check",
 		Description: "Get a single advisor check by name, including its queries and script. Useful to understand exactly what a failing check tests.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getAdvisorCheckIn) (*mcp.CallToolResult, any, error) {
-		return result(c.Get(ctx, "/v1/advisors/checks/"+in.CheckName, url.Values{}))
+		return result(c.Get(ctx, "/v1/advisors/checks/"+seg(in.CheckName), url.Values{}))
 	})
 }

@@ -2,56 +2,12 @@ package tools
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"net/url"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
 )
-
-// findByID returns a closure that searches a list response (any shape) for the
-// object whose `key` field equals id. PMM 3.x removed the POST get endpoints
-// for inventory, so lookups are done against the list endpoints.
-func findByID(raw json.RawMessage, err error) func(id, key string) (*mcp.CallToolResult, any, error) {
-	return func(id, key string) (*mcp.CallToolResult, any, error) {
-		if err != nil {
-			return result(nil, err)
-		}
-		var doc any
-		if e := json.Unmarshal(raw, &doc); e != nil {
-			return result(nil, e)
-		}
-		var found any
-		var walk func(v any)
-		walk = func(v any) {
-			if found != nil {
-				return
-			}
-			switch t := v.(type) {
-			case map[string]any:
-				if s, ok := t[key].(string); ok && s == id {
-					found = t
-					return
-				}
-				for _, c := range t {
-					walk(c)
-				}
-			case []any:
-				for _, c := range t {
-					walk(c)
-				}
-			}
-		}
-		walk(doc)
-		if found == nil {
-			return result(nil, fmt.Errorf("%s %q not found", key, id))
-		}
-		b, _ := json.Marshal(found)
-		return result(json.RawMessage(b), nil)
-	}
-}
 
 func registerMetrics(s *mcp.Server, c *pmm.Client) {
 	type queryIn struct {
