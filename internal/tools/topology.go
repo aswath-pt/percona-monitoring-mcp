@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/url"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func registerTopology(s *mcp.Server, c *pmm.Client) {
@@ -35,7 +35,7 @@ func registerTopology(s *mcp.Server, c *pmm.Client) {
 	}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_inventory_hosts",
-		Description: "List hosts tracked by the PMM Operations Manager inventory, including their services and how current the observations are. Useful for checking which hosts PMM has visibility into and when they were last probed.",
+		Description: "List hosts tracked by the PMM Operations Manager inventory, including their services and how current the observations are. Requires the optional PMM Operations Manager service; returns an 'OmService is disabled' error when it is not enabled (use list_nodes/list_services instead).",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in listInventoryHostsIn) (*mcp.CallToolResult, any, error) {
 		if len(in.NodeIDs) > 0 {
 			return result(c.Post(ctx, "/v1/om/inventory/hosts", map[string]any{"node_ids": in.NodeIDs}))

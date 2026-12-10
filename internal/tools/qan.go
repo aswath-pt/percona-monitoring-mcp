@@ -3,8 +3,8 @@ package tools
 import (
 	"context"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func registerQAN(s *mcp.Server, c *pmm.Client) {
@@ -229,7 +229,7 @@ func registerQAN(s *mcp.Server, c *pmm.Client) {
 	// list_qan_metric_names
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_qan_metric_names",
-		Description: "List all QAN metric column names available on this PMM instance. Useful before choosing a column list for get_query_report.",
+		Description: "List all QAN metric column names available on this PMM instance. Useful before choosing a column list for get_query_report. Returns 403 if PMM access control is on and a service-account token is used; use a user-account token for QAN.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ noInput) (*mcp.CallToolResult, any, error) {
 		return result(c.Post(ctx, "/v1/qan/metrics:getNames", map[string]any{}))
 	})

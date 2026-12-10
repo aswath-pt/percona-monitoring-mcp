@@ -71,7 +71,7 @@ func Load() *Config {
 		DefaultTimeRange: env("PMM_DEFAULT_TIME_RANGE", "1h"),
 		Retries:          envInt("PMM_RETRIES", 2),
 		Transport:        env("PMM_TRANSPORT", "stdio"),
-		Host:             env("PMM_HOST", "0.0.0.0"),
+		Host:             env("PMM_HOST", "127.0.0.1"),
 		Port:             envInt("PMM_PORT", 9000),
 		MCPAuthToken:     env("PMM_MCP_AUTH_TOKEN", ""),
 	}

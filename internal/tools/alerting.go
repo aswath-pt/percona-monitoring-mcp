@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/url"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func registerAlerting(s *mcp.Server, c *pmm.Client) {
@@ -27,31 +27,28 @@ func registerAlerting(s *mcp.Server, c *pmm.Client) {
 		}))
 	})
 
-	// list_active_alerts — alerts currently firing in PMM/Alertmanager.
+	// list_active_alerts — alerts currently firing via PMM's Alertmanager proxy.
+	// PMM proxies Alertmanager at /alertmanager/api/v2/alerts (GET).
 	type listActiveAlertsIn struct {
-		ServiceID string `json:"service_id,omitempty" jsonschema:"Filter to alerts for a specific service ID."`
-		Severity  string `json:"severity,omitempty" jsonschema:"Filter by severity: SEVERITY_WARNING, SEVERITY_ERROR, SEVERITY_CRITICAL, SEVERITY_NOTICE."`
-		PageSize  int    `json:"page_size,omitempty" jsonschema:"Number of results per page (default 50)."`
-		PageIndex int    `json:"page_index,omitempty" jsonschema:"Zero-based page index."`
+		Filter    []string `json:"filter,omitempty" jsonschema:"Optional Alertmanager label matchers, e.g. ['severity=critical', 'service_name=mysql-prod']. Each entry is a label=value pair."`
+		Silenced  bool     `json:"silenced,omitempty" jsonschema:"If true, include silenced alerts (default false — only active/unsilenced)."`
+		Inhibited bool     `json:"inhibited,omitempty" jsonschema:"If true, include inhibited alerts (default false)."`
 	}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_active_alerts",
-		Description: "List alerts currently firing in PMM. Returns active alert instances with their severity, labels, and start time. Use this for incident triage to see what is alerting right now.",
+		Description: "List alerts currently firing in PMM's Alertmanager. Returns active alert instances with their labels, annotations, severity, and start time. Use for incident triage to see what is alerting right now.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in listActiveAlertsIn) (*mcp.CallToolResult, any, error) {
-		pageSize := in.PageSize
-		if pageSize == 0 {
-			pageSize = 50
+		q := url.Values{}
+		for _, f := range in.Filter {
+			q.Add("filter", f)
 		}
-		body := map[string]any{
-			"page_params": map[string]any{"page_size": pageSize, "index": in.PageIndex},
+		if in.Silenced {
+			q.Set("silenced", "true")
 		}
-		if in.ServiceID != "" {
-			body["service_id"] = in.ServiceID
+		if in.Inhibited {
+			q.Set("inhibited", "true")
 		}
-		if in.Severity != "" {
-			body["severity"] = in.Severity
-		}
-		return result(c.Post(ctx, "/v1/alerting/alerts", body))
+		return result(c.Get(ctx, "/alertmanager/api/v2/alerts", q))
 	})
 
 	// list_alert_thresholds — per-target threshold overrides on alerting rules.

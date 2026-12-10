@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/url"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func registerInventory(s *mcp.Server, c *pmm.Client) {
@@ -40,7 +40,7 @@ func registerInventory(s *mcp.Server, c *pmm.Client) {
 		Name:        "get_service",
 		Description: "Get details of a specific monitored service by its ID.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getServiceIn) (*mcp.CallToolResult, any, error) {
-		return result(c.Post(ctx, "/v1/inventory/services/get", map[string]any{"service_id": in.ServiceID}))
+		return findByID(c.Get(ctx, "/v1/inventory/services", nil))(in.ServiceID, "service_id")
 	})
 
 	// list_active_service_types
@@ -74,7 +74,7 @@ func registerInventory(s *mcp.Server, c *pmm.Client) {
 		Name:        "get_node",
 		Description: "Get details of a specific node by its ID.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getNodeIn) (*mcp.CallToolResult, any, error) {
-		return result(c.Post(ctx, "/v1/inventory/nodes/get", map[string]any{"node_id": in.NodeID}))
+		return findByID(c.Get(ctx, "/v1/inventory/nodes", nil))(in.NodeID, "node_id")
 	})
 
 	// list_agents

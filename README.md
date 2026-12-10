@@ -6,7 +6,7 @@ written in Go.
 
 Connect any MCP-capable AI assistant (Claude Desktop, Cursor, VS Code, custom agents) to your PMM instance
 and inspect it in natural language — find slow queries, triage failing health checks, audit backups, map your
-inventory — through **63 read-only tools** backed by the PMM REST API.
+inventory — through **65 read-only tools** backed by the PMM REST API.
 **No write or mutating operations are available** (except `add_annotation` which only marks events on dashboards), by design.
 
 > Built on the official [`github.com/modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk).
@@ -154,7 +154,7 @@ All configuration is via environment variables (prefix `PMM_`):
 
 ## Tool reference
 
-All 63 tools are **read-only** (except `add_annotation`, which writes a dashboard annotation only).
+All 65 tools are **read-only** (except `add_annotation`, which writes a dashboard annotation only).
 
 > **PMM version compatibility**
 >
@@ -192,6 +192,13 @@ All 63 tools are **read-only** (except `add_annotation`, which writes a dashboar
 | `get_qan_filters` | Filterable dimensions ranked by a main metric |
 | `check_query_exists` | Confirm QAN has ingested a query for a service |
 | `qan_healthcheck` | Check whether the QAN API (ClickHouse backend) is ready before running heavy queries |
+
+**Metrics (VictoriaMetrics)**
+
+| Tool | Description |
+|---|---|
+| `query_metrics` | Instant PromQL/MetricsQL query (node_filesystem_*, node_memory_*, exporter metrics) |
+| `query_metrics_range` | Range query for growth/trend analysis (e.g. disk usage over 30 days) |
 
 ### Advisors / Health
 | Tool | Description |
@@ -314,7 +321,7 @@ Project layout:
 └── internal/
     ├── config/                # env-var loading + validation
     ├── pmm/                   # PMM REST client (retries, structured errors, User-Agent)
-    └── tools/                 # 63 tools across 10 files:
+    └── tools/                 # 65 tools across 11 files:
         ├── inventory.go       # nodes, services, agents (9 tools)
         ├── qan.go             # query analytics (12 tools)
         ├── advisors.go        # advisor checks, insights, schedules (5 tools)
