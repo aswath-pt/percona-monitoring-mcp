@@ -163,7 +163,7 @@ func registerQAN(s *mcp.Server, c *pmm.Client) {
 	}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "get_query_plan",
-		Description: "Get the stored execution plan (planid + plan text) for a query fingerprint. Returns {} when PMM has no plan for the query: PMM stores plans only when the agent collects them (for PostgreSQL, pg_stat_monitor with pg_stat_monitor.pgsm_enable_query_plan = on).",
+		Description: "Get the stored execution plan (planid + plan text) for a query fingerprint. Returns {} when PMM has no plan or does not know the queryid. Only the PostgreSQL pg_stat_monitor QAN agent sends plans, and only with pg_stat_monitor.pgsm_enable_query_plan = on; pg_stat_statements never does. Pass service_id: without it PMM picks any one row for the queryid, which may have no plan.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getQueryPlanIn) (*mcp.CallToolResult, any, error) {
 		q := url.Values{}
 		if in.ServiceID != "" {
@@ -179,7 +179,7 @@ func registerQAN(s *mcp.Server, c *pmm.Client) {
 	}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "get_query_schema",
-		Description: "Get the schema name PMM recorded for a query fingerprint on a given service. Returns {} when QAN recorded no schema for it.",
+		Description: "Get the schema name QAN recorded for a query on a given service. PostgreSQL QAN agents record only the database, never a schema, so this returns {} for PostgreSQL services; use get_query_metrics or get_qan_labels for the database name.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getQuerySchemaIn) (*mcp.CallToolResult, any, error) {
 		return result(c.Post(ctx, "/v1/qan/query:getSchema", map[string]any{
 			"service_id": in.ServiceID,

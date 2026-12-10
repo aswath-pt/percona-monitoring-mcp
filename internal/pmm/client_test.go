@@ -109,6 +109,25 @@ func TestPost5xxRetriesThenSucceeds(t *testing.T) {
 	}
 }
 
+func TestGatewayTimeoutNotRetried(t *testing.T) {
+	var hits int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&hits, 1)
+		w.WriteHeader(http.StatusGatewayTimeout)
+		_, _ = w.Write([]byte(`{"code":4,"message":"Request timeout."}`))
+	}))
+	defer srv.Close()
+
+	c := newTestClient(t, srv, 3)
+	_, err := c.Post(context.Background(), "/v1/management/services:discoverRDS", map[string]any{})
+	if err == nil || !strings.Contains(err.Error(), "Request timeout.") {
+		t.Fatalf("err = %v, want PMM's 504 message", err)
+	}
+	if got := atomic.LoadInt32(&hits); got != 1 {
+		t.Errorf("hits = %d, want 1 (504 should not retry)", got)
+	}
+}
+
 func TestPost4xxNotRetried(t *testing.T) {
 	var hits int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
