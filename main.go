@@ -11,10 +11,11 @@ import (
 	"os"
 	"strconv"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
 	"github.com/aswath-pt/percona-monitoring-mcp/internal/config"
 	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
 	"github.com/aswath-pt/percona-monitoring-mcp/internal/tools"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 const instructions = "Read-only MCP server for Percona Monitoring and Management (PMM). " +

@@ -4,8 +4,9 @@ import (
 	"context"
 	"net/url"
 
-	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
 )
 
 func registerAlerting(s *mcp.Server, c *pmm.Client) {

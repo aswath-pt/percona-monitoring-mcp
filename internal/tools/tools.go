@@ -4,8 +4,9 @@ package tools
 import (
 	"encoding/json"
 
-	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
 )
 
 // noInput is used for tools that take no arguments.

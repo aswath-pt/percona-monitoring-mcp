@@ -3,8 +3,9 @@ package tools
 import (
 	"context"
 
-	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
 )
 
 func registerQAN(s *mcp.Server, c *pmm.Client) {

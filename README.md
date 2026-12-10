@@ -298,7 +298,7 @@ Once connected, try asking your assistant:
 
 ## Local development
 
-Requires **Go 1.25+**.
+Requires **Go 1.26+**.
 
 ```bash
 git clone https://github.com/aswath-pt/percona-monitoring-mcp.git
@@ -317,7 +317,7 @@ Project layout:
 ```
 .
 ├── main.go                    # entrypoint, transport selection, bearer middleware
-├── Dockerfile                 # multi-stage: golang:1.25 → distroless static
+├── Dockerfile                 # multi-stage: golang:1.26 → distroless static
 ├── docker-compose.yml         # http/streaming deployment
 └── internal/
     ├── config/                # env-var loading + validation
