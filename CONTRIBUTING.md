@@ -23,7 +23,7 @@ break this contract.
 
 ## Development setup
 
-Requires **Go 1.25+**.
+Requires **Go 1.26+**.
 
 ```bash
 git clone https://github.com/aswath-pt/percona-monitoring-mcp.git
