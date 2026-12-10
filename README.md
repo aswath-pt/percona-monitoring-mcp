@@ -140,7 +140,8 @@ All configuration is via environment variables (prefix `PMM_`):
 | Variable | Required | Default | Description |
 |---|---|---|---|
 | `PMM_URL` | **yes** | — | Base URL of your PMM server, e.g. `https://pmm.internal` |
-| `PMM_API_TOKEN` | **yes** | — | Service-account token (`glsa_…`), Viewer role |
+| `PMM_API_TOKEN` | **yes**\* | — | Service-account token (`glsa_…`), Viewer role |
+| `PMM_USERNAME` / `PMM_PASSWORD` | no | — | PMM user account (HTTP Basic). Overrides the token. \*Use these instead of `PMM_API_TOKEN` when PMM Access Control is enabled: since PMM 3.11.0, service-account tokens get 403 on `/v1/qan/*` and `/prometheus/api/v1/*` (QAN and metrics tools). |
 | `PMM_VERIFY_TLS` | no | `true` | Set `false` to allow self-signed PMM certs |
 | `PMM_TIMEOUT_SECONDS` | no | `30` | Per-request timeout to the PMM API |
 | `PMM_RETRIES` | no | `2` | Retries on transient failures (5xx / transport). Set `0` to disable. |

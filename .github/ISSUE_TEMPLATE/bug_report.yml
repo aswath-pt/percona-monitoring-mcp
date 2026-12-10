@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in pmm-mcp does not behave as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for filing a bug. Please fill in every field so we can reproduce
+        it quickly. If this looks like a security issue, follow SECURITY.md
+        instead of opening an issue.
+
+  - type: input
+    id: pmm-mcp-version
+    attributes:
+      label: pmm-mcp version
+      description: Output of `pmm-mcp --version` or the git SHA you built from.
+      placeholder: "0.1.0 / commit abc1234"
+    validations:
+      required: true
+
+  - type: input
+    id: pmm-version
+    attributes:
+      label: PMM server version
+      placeholder: "3.6.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Transport
+      options: [stdio, http]
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the tool name and the exact arguments you called it with.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: |
+        Include the error message the tool returned, redacting your PMM token
+        (`glsa_…`) and MCP auth token before pasting.
+    validations:
+      required: true

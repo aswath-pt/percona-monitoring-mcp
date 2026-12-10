@@ -229,7 +229,7 @@ func registerQAN(s *mcp.Server, c *pmm.Client) {
 	// list_qan_metric_names
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_qan_metric_names",
-		Description: "List all QAN metric column names available on this PMM instance. Useful before choosing a column list for get_query_report. Returns 403 if PMM access control is on and a service-account token is used; use a user-account token for QAN.",
+		Description: "List all QAN metric column names available on this PMM instance. Useful before choosing a column list for get_query_report. Returns 403 if PMM access control is on and a service-account token is used; use PMM_USERNAME/PMM_PASSWORD (a user account) for QAN.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ noInput) (*mcp.CallToolResult, any, error) {
 		return result(c.Post(ctx, "/v1/qan/metrics:getNames", map[string]any{}))
 	})

@@ -94,7 +94,11 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 		if err != nil {
 			return nil, fmt.Errorf("build request %s %s: %w", method, path, err)
 		}
-		req.Header.Set("Authorization", "Bearer "+c.token)
+		if c.cfg.Username != "" {
+			req.SetBasicAuth(c.cfg.Username, c.cfg.Password)
+		} else {
+			req.Header.Set("Authorization", "Bearer "+c.token)
+		}
 		req.Header.Set("User-Agent", UserAgent)
 		req.Header.Set("Accept", "application/json")
 		if rawBody != nil {
