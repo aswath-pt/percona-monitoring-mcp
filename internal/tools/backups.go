@@ -5,8 +5,8 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func registerBackups(s *mcp.Server, c *pmm.Client) {

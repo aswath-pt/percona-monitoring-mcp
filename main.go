@@ -4,16 +4,17 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"strconv"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/aswath-pt/percona-monitoring-mcp/internal/config"
 	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
 	"github.com/aswath-pt/percona-monitoring-mcp/internal/tools"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 const instructions = "Read-only MCP server for Percona Monitoring and Management (PMM). " +
@@ -59,18 +60,28 @@ func runHTTP(cfg *config.Config, server *mcp.Server) {
 	mux.Handle("/mcp/", guarded)
 
 	addr := cfg.Host + ":" + strconv.Itoa(cfg.Port)
+	if !cfg.VerifyTLS {
+		log.Println("WARNING: TLS verification disabled (PMM_VERIFY_TLS=false) — do not use in production")
+	}
+	if cfg.Host == "0.0.0.0" {
+		log.Println("WARNING: PMM_HOST=0.0.0.0 — server is reachable on all interfaces; ensure TLS termination is in front")
+	}
 	log.Printf("PMM MCP server (http) listening on %s/mcp", addr)
 	if err := http.ListenAndServe(addr, mux); err != nil {
 		log.Fatalf("http server error: %v", err)
 	}
 }
 
-// bearerMiddleware enforces a static Bearer token on every request, matching
-// the Python Starlette middleware.
+// bearerMiddleware enforces a static Bearer token on every request.
+// Uses constant-time comparison to prevent timing-oracle attacks.
 func bearerMiddleware(token string, next http.Handler) http.Handler {
-	expected := "Bearer " + token
+	if len(token) == 0 {
+		panic("bearerMiddleware: token must not be empty")
+	}
+	expected := []byte("Bearer " + token)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != expected {
+		got := []byte(r.Header.Get("Authorization"))
+		if subtle.ConstantTimeCompare(got, expected) != 1 {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusUnauthorized)
 			_, _ = w.Write([]byte(`{"error":"Unauthorized — valid Bearer token required"}`))

@@ -3,8 +3,8 @@ package tools
 import (
 	"context"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func registerManagement(s *mcp.Server, c *pmm.Client) {

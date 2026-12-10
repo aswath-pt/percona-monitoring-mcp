@@ -4,8 +4,8 @@ package tools
 import (
 	"encoding/json"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/aswath-pt/percona-monitoring-mcp/internal/pmm"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // noInput is used for tools that take no arguments.
@@ -34,4 +34,5 @@ func RegisterAll(s *mcp.Server, c *pmm.Client) {
 	registerAlerting(s, c)
 	registerTopology(s, c)
 	registerManagement(s, c)
+	registerMetrics(s, c)
 }

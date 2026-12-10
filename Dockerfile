@@ -26,7 +26,7 @@ ENV PMM_URL="" \
 
 # Transport: "stdio" (default, for Claude Desktop) or "http" (for streaming clients)
 ENV PMM_TRANSPORT="stdio" \
-    PMM_HOST="0.0.0.0" \
+    PMM_HOST="127.0.0.1" \
     PMM_PORT="9000" \
     PMM_MCP_AUTH_TOKEN=""
 
