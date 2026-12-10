@@ -59,7 +59,7 @@ func registerMetrics(s *mcp.Server, c *pmm.Client) {
 	}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "query_metrics",
-		Description: "Run an instant PromQL/MetricsQL query against PMM's VictoriaMetrics. Use for node_exporter data (node_filesystem_*, node_memory_*, node_cpu_*) and DB exporter metrics. Read-only.",
+		Description: "Run an instant PromQL/MetricsQL query against PMM's VictoriaMetrics. Use for node_exporter data (node_filesystem_*, node_memory_*, node_cpu_*) and DB exporter metrics. Read-only. With PMM Access Control on, service-account tokens get 403; configure PMM_USERNAME/PMM_PASSWORD.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in queryIn) (*mcp.CallToolResult, any, error) {
 		q := url.Values{"query": {in.Query}}
 		if in.Time != "" {

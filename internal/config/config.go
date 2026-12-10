@@ -18,8 +18,12 @@ var AllowedTransports = []string{"stdio", "http"}
 
 type Config struct {
 	// PMM connection
-	URL              string
-	APIToken         string
+	URL      string
+	APIToken string
+	// Optional user-account credentials (HTTP Basic). Take precedence over
+	// APIToken. Required for QAN and /prometheus when PMM Access Control is on.
+	Username         string
+	Password         string
 	VerifyTLS        bool
 	TimeoutSeconds   int
 	DefaultTimeRange string
@@ -66,6 +70,8 @@ func Load() *Config {
 	return &Config{
 		URL:              env("PMM_URL", ""),
 		APIToken:         env("PMM_API_TOKEN", ""),
+		Username:         env("PMM_USERNAME", ""),
+		Password:         env("PMM_PASSWORD", ""),
 		VerifyTLS:        envBool("PMM_VERIFY_TLS", true),
 		TimeoutSeconds:   envInt("PMM_TIMEOUT_SECONDS", 30),
 		DefaultTimeRange: env("PMM_DEFAULT_TIME_RANGE", "1h"),
@@ -83,8 +89,11 @@ func (c *Config) Validate() error {
 	if c.URL == "" {
 		return fmt.Errorf("PMM_URL is required")
 	}
-	if c.APIToken == "" {
-		return fmt.Errorf("PMM_API_TOKEN is required")
+	if (c.Username == "") != (c.Password == "") {
+		return fmt.Errorf("PMM_USERNAME and PMM_PASSWORD must be set together")
+	}
+	if c.APIToken == "" && c.Username == "" {
+		return fmt.Errorf("PMM_API_TOKEN (or PMM_USERNAME and PMM_PASSWORD) is required")
 	}
 	if !strings.HasPrefix(c.URL, "http://") && !strings.HasPrefix(c.URL, "https://") {
 		return fmt.Errorf("PMM_URL must start with http:// or https:// (got %q)", c.URL)
