@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"net/url"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -157,13 +158,18 @@ func registerQAN(s *mcp.Server, c *pmm.Client) {
 
 	// get_query_plan
 	type getQueryPlanIn struct {
-		QueryID string `json:"queryid" jsonschema:"The query fingerprint ID whose stored execution plan should be returned."`
+		QueryID   string `json:"queryid" jsonschema:"The query fingerprint ID whose stored execution plan should be returned."`
+		ServiceID string `json:"service_id,omitempty" jsonschema:"Service ID to take the plan from. Recommended when the same query runs on several services."`
 	}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "get_query_plan",
-		Description: "Get the stored execution plan (planid + plan text) for a query fingerprint. Useful for reviewing how the database executes a slow query.",
+		Description: "Get the stored execution plan (planid + plan text) for a query fingerprint. Returns {} when PMM has no plan for the query: PMM stores plans only when the agent collects them (for PostgreSQL, pg_stat_monitor with pg_stat_monitor.pgsm_enable_query_plan = on).",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getQueryPlanIn) (*mcp.CallToolResult, any, error) {
-		return result(c.Get(ctx, "/v1/qan/query/"+in.QueryID+"/plan", nil))
+		q := url.Values{}
+		if in.ServiceID != "" {
+			q.Set("service_id", in.ServiceID)
+		}
+		return result(c.Get(ctx, "/v1/qan/query/"+seg(in.QueryID)+"/plan", q))
 	})
 
 	// get_query_schema
@@ -173,7 +179,7 @@ func registerQAN(s *mcp.Server, c *pmm.Client) {
 	}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "get_query_schema",
-		Description: "Get the table/schema definitions referenced by a query fingerprint on a given service.",
+		Description: "Get the schema name PMM recorded for a query fingerprint on a given service. Returns {} when QAN recorded no schema for it.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getQuerySchemaIn) (*mcp.CallToolResult, any, error) {
 		return result(c.Post(ctx, "/v1/qan/query:getSchema", map[string]any{
 			"service_id": in.ServiceID,
@@ -286,6 +292,6 @@ func registerQAN(s *mcp.Server, c *pmm.Client) {
 		Name:        "qan_healthcheck",
 		Description: "Check whether the QAN API (ClickHouse backend) is ready. Call this before running heavy QAN queries to confirm the backend is up.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ noInput) (*mcp.CallToolResult, any, error) {
-		return result(c.Get(ctx, "/v1/qan/healthcheck", nil))
+		return result(c.Get(ctx, "/v1/qan/health", nil))
 	})
 }

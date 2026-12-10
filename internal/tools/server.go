@@ -15,7 +15,7 @@ func registerServer(s *mcp.Server, c *pmm.Client) {
 		Name:        "get_server_version",
 		Description: "Get the PMM server version, distribution, and timestamp.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ noInput) (*mcp.CallToolResult, any, error) {
-		return result(c.Get(ctx, "/v1/version", url.Values{}))
+		return result(c.Get(ctx, "/v1/server/version", url.Values{}))
 	})
 
 	// check_for_updates
@@ -31,7 +31,7 @@ func registerServer(s *mcp.Server, c *pmm.Client) {
 		Name:        "get_server_settings",
 		Description: "Get current PMM server configuration: data retention, telemetry, STT, etc.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ noInput) (*mcp.CallToolResult, any, error) {
-		return result(c.Post(ctx, "/v1/server/settings:get", map[string]any{}))
+		return result(c.Get(ctx, "/v1/server/settings", url.Values{}))
 	})
 
 	// get_server_readiness
@@ -55,7 +55,7 @@ func registerServer(s *mcp.Server, c *pmm.Client) {
 		Name:        "list_changelogs",
 		Description: "List PMM server changelogs / release notes available on this instance.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ noInput) (*mcp.CallToolResult, any, error) {
-		return result(c.Get(ctx, "/v1/server/changelogs", url.Values{}))
+		return result(c.Get(ctx, "/v1/server/updates/changelogs", url.Values{}))
 	})
 
 	// list_alert_templates
@@ -90,38 +90,41 @@ func registerServer(s *mcp.Server, c *pmm.Client) {
 		return result(c.Get(ctx, "/v1/server/settings/readonly", url.Values{}))
 	})
 
-	// get_server_logs — download PMM server logs (pmm-managed, Grafana, etc.).
+	// get_server_logs — PMM server logs. PMM serves them only as a zip archive,
+	// so unpack it here and return text, never raw zip bytes.
 	type getServerLogsIn struct {
-		PprofEnabled bool `json:"pprof_enabled,omitempty" jsonschema:"Set true to include pprof profiling data in the log archive. Increases response size significantly."`
+		File  string `json:"file,omitempty" jsonschema:"Log file to return, e.g. 'pmm-managed.log' or 'grafana.log'. Omit to list the files in the archive."`
+		Lines int    `json:"lines,omitempty" jsonschema:"Number of most recent lines per file (default 200, max 5000)."`
 	}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "get_server_logs",
-		Description: "Download PMM server logs (pmm-managed, Grafana, VictoriaMetrics, ClickHouse, etc.) as a zip archive returned as base64. Use for diagnosing PMM server issues. Omit pprof_enabled unless you need profiling data.",
+		Description: "Read PMM server logs (pmm-managed, Grafana, VictoriaMetrics, ClickHouse, nginx, ...). Call without 'file' to list available log files, then with 'file' to read its last lines. Logs can contain internal hostnames and operational detail.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getServerLogsIn) (*mcp.CallToolResult, any, error) {
-		q := url.Values{}
-		if in.PprofEnabled {
-			q.Set("pprof_enabled", "true")
+		lines := in.Lines
+		if lines <= 0 {
+			lines = 200
 		}
-		return result(c.Get(ctx, "/v1/server/logs.zip", q))
+		if lines > 5000 {
+			lines = 5000
+		}
+		raw, err := c.Get(ctx, "/v1/server/logs.zip", url.Values{"line-count": {intToStr(lines)}})
+		if err != nil {
+			return nil, nil, err
+		}
+		text, err := readLogsZip(raw, in.File)
+		if err != nil {
+			return nil, nil, err
+		}
+		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
 	})
 
-	// get_update_status — check the progress of an in-flight PMM update.
-	type getUpdateStatusIn struct {
-		AuthToken string `json:"auth_token,omitempty" jsonschema:"Auth token returned by the update start call. Required to track a specific update."`
-		LogOffset uint32 `json:"log_offset,omitempty" jsonschema:"Byte offset for paginated log streaming during an update."`
-	}
+	// get_update_status — progress of an in-flight PMM server update.
+	// The auth_token and log_offset request fields are deprecated in 3.11.
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "get_update_status",
-		Description: "Get the progress and log output of an in-flight PMM server update. Poll this after check_for_updates shows an update is available and an operator has started it.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getUpdateStatusIn) (*mcp.CallToolResult, any, error) {
-		body := map[string]any{}
-		if in.AuthToken != "" {
-			body["auth_token"] = in.AuthToken
-		}
-		if in.LogOffset > 0 {
-			body["log_offset"] = in.LogOffset
-		}
-		return result(c.Post(ctx, "/v1/server/updates/status", body))
+		Description: "Get the progress and log output of an in-flight PMM server update. Poll this after an operator has started an update that check_for_updates reported.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ noInput) (*mcp.CallToolResult, any, error) {
+		return result(c.Post(ctx, "/v1/server/updates:getStatus", map[string]any{}))
 	})
 
 	// check_leadership — HA leader check

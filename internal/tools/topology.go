@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"net/url"
+	"strconv"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -32,16 +33,21 @@ func registerTopology(s *mcp.Server, c *pmm.Client) {
 	// list_inventory_hosts — hosts the OM inventory knows about with their
 	// services and observation freshness.
 	type listInventoryHostsIn struct {
-		NodeIDs []string `json:"node_ids,omitempty" jsonschema:"Optional list of PMM node IDs to filter the results to specific hosts."`
+		HasService *bool `json:"has_service,omitempty" jsonschema:"Only hosts that do (true) or do not (false) run a monitored service."`
+		Failing    *bool `json:"failing,omitempty" jsonschema:"Only hosts whose last observation failed (true) or succeeded (false)."`
 	}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_inventory_hosts",
-		Description: "List hosts tracked by the PMM Operations Manager inventory, including their services and how current the observations are. Requires the optional PMM Operations Manager service; returns an 'OmService is disabled' error when it is not enabled (use list_nodes/list_services instead).",
+		Description: "List hosts tracked by the PMM Operations Manager inventory, with their services and how current the observations are. Requires the optional PMM Operations Manager service; returns an 'OmService is disabled' error when it is not enabled (use list_nodes/list_services instead).",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in listInventoryHostsIn) (*mcp.CallToolResult, any, error) {
-		if len(in.NodeIDs) > 0 {
-			return result(c.Post(ctx, "/v1/om/inventory/hosts", map[string]any{"node_ids": in.NodeIDs}))
+		q := url.Values{}
+		if in.HasService != nil {
+			q.Set("has_service", strconv.FormatBool(*in.HasService))
 		}
-		return result(c.Get(ctx, "/v1/om/inventory/hosts", url.Values{}))
+		if in.Failing != nil {
+			q.Set("failing", strconv.FormatBool(*in.Failing))
+		}
+		return result(c.Get(ctx, "/v1/om/inventory/hosts", q))
 	})
 
 	// get_inventory_host — single host detail from OM inventory.
@@ -52,7 +58,7 @@ func registerTopology(s *mcp.Server, c *pmm.Client) {
 		Name:        "get_inventory_host",
 		Description: "Get detailed information for a single host from the PMM Operations Manager inventory, including services on it and observation timestamps.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getInventoryHostIn) (*mcp.CallToolResult, any, error) {
-		return result(c.Get(ctx, "/v1/om/inventory/hosts/"+in.NodeID, url.Values{}))
+		return result(c.Get(ctx, "/v1/om/inventory/hosts/"+seg(in.NodeID), url.Values{}))
 	})
 
 	// list_inventory_services — MongoDB services the OM inventory knows about.
